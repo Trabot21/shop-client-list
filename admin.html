@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Client List — Administrator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="index.html">
+    <span class="mark">PD</span>
+    <h1>Shop Client List</h1>
+  </a>
+  <nav class="tabs">
+    <a href="client.html">Client</a>
+    <a href="admin.html" class="active">Administrator</a>
+  </nav>
+</div>
+
+<section class="view">
+  <p class="eyebrow">Administrator interface</p>
+  <h2 class="page-title">All profiles</h2>
+  <p class="page-sub">Review, search, and remove any profile in the directory.</p>
+
+  <div id="admin-lock" class="lock-screen">
+    <div class="glyph">PD</div>
+    <h3 style="margin:0 0 6px; font-family:var(--serif);">Administrator sign-in</h3>
+    <p class="helptext" style="margin-bottom:18px;">Demo password: <code style="font-family:'IBM Plex Mono',monospace;">admin123</code></p>
+    <div class="field" style="text-align:left;">
+      <input type="password" id="admin-password" placeholder="Password" onkeydown="if(event.key==='Enter')adminLogin()">
+    </div>
+    <button class="btn" style="width:100%;" onclick="adminLogin()">Sign in</button>
+    <div id="admin-login-error"></div>
+  </div>
+
+  <div id="admin-panel" hidden>
+    <div class="toolbar">
+      <input type="text" id="admin-search" placeholder="Search by name or email" oninput="renderAdminTable()">
+      <button class="btn secondary small" onclick="adminLogout()">Sign out</button>
+    </div>
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div id="admin-table-wrap"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="note">
+  Profiles are stored in this browser's local storage, shared between the Client and Administrator pages on this device.
+</footer>
+
+<script src="js/data.js"></script>
+<script>
+/* Demo-only password check. For a real deployment, authenticate
+   the administrator against a server rather than a value in the
+   page source. */
+const ADMIN_PASSWORD = 'admin123';
+
+function adminLogin(){
+  const val = document.getElementById('admin-password').value;
+  const err = document.getElementById('admin-login-error');
+  if(val === ADMIN_PASSWORD){
+    document.getElementById('admin-lock').hidden = true;
+    document.getElementById('admin-panel').hidden = false;
+    renderAdminTable();
+  } else {
+    err.innerHTML = `<div class="notice error" style="margin-top:12px;">Incorrect password.</div>`;
+  }
+}
+
+function adminLogout(){
+  document.getElementById('admin-password').value = '';
+  document.getElementById('admin-login-error').innerHTML = '';
+  document.getElementById('admin-lock').hidden = false;
+  document.getElementById('admin-panel').hidden = true;
+}
+
+function renderAdminTable(){
+  const wrap = document.getElementById('admin-table-wrap');
+  const query = (document.getElementById('admin-search')?.value || '').toLowerCase();
+  const profiles = getProfiles();
+  const rows = profiles.filter(p =>
+    p.name.toLowerCase().includes(query) || p.email.toLowerCase().includes(query)
+  );
+
+  if(profiles.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><div class="glyph">—</div>No profiles yet. Profiles created on the Client page will appear here.</div>`;
+    return;
+  }
+  if(rows.length === 0){
+    wrap.innerHTML = `<div class="empty-state"><div class="glyph">—</div>No profiles match "${escapeHtml(query)}".</div>`;
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table class="roster">
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Role</th><th>Code</th><th>Created</th><th></th></tr>
+      </thead>
+      <tbody>
+        ${rows.map(p => `
+          <tr>
+            <td>${escapeHtml(p.name)}</td>
+            <td>${escapeHtml(p.email)}</td>
+            <td>${escapeHtml(p.role || '—')}</td>
+            <td><span class="id-chip">${p.code}</span></td>
+            <td>${new Date(p.createdAt).toLocaleDateString()}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn secondary small" onclick="adminViewBio(${p.id})">View bio</button>
+                <button class="btn danger small" onclick="adminDelete(${p.id})">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function adminViewBio(id){
+  const p = findProfileById(id);
+  if(!p) return;
+  window.alert(p.bio ? p.bio : 'No bio provided.');
+}
+
+function adminDelete(id){
+  if(!window.confirm('Remove this profile from the directory?')) return;
+  deleteProfile(id);
+  renderAdminTable();
+}
+</script>
+</body>
+</html>

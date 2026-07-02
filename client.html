@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Client List — Client</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="index.html">
+    <span class="mark">PD</span>
+    <h1>Shop Client List</h1>
+  </a>
+  <nav class="tabs">
+    <a href="client.html" class="active">Client</a>
+    <a href="admin.html">Administrator</a>
+  </nav>
+</div>
+
+<section class="view">
+  <p class="eyebrow">Client interface</p>
+  <h2 class="page-title">Create or manage your profile</h2>
+  <p class="page-sub">Fill in the form to create a new profile. You'll get an access code — save it to edit or remove your profile later.</p>
+
+  <div id="client-notice"></div>
+
+  <div class="card">
+    <div class="grid-2">
+      <div class="field">
+        <label for="c-name">Full name</label>
+        <input type="text" id="c-name" placeholder="Dara Sok">
+      </div>
+      <div class="field">
+        <label for="c-role">Role / title</label>
+        <input type="text" id="c-role" placeholder="Product designer">
+      </div>
+    </div>
+    <div class="field">
+      <label for="c-email">Email</label>
+      <input type="email" id="c-email" placeholder="dara@example.com">
+    </div>
+    <div class="field">
+      <label for="c-bio">Short bio</label>
+      <textarea id="c-bio" placeholder="A sentence or two about you."></textarea>
+    </div>
+    <button class="btn" onclick="handleCreate()">Create profile</button>
+  </div>
+
+  <div class="card" style="margin-top:24px;">
+    <label for="c-lookup">Look up your profile</label>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="c-lookup" placeholder="Enter your access code (e.g. AB12CD)">
+      <button class="btn secondary" onclick="handleLookup()">Find</button>
+    </div>
+    <p class="helptext">Your access code was shown when you created your profile.</p>
+  </div>
+
+  <div id="client-profile-area" style="margin-top:24px;"></div>
+</section>
+
+<footer class="note">
+  Profiles are stored in this browser's local storage, shared between the Client and Administrator pages on this device.
+</footer>
+
+<script src="js/data.js"></script>
+<script>
+function handleCreate(){
+  const name = document.getElementById('c-name').value.trim();
+  const role = document.getElementById('c-role').value.trim();
+  const email = document.getElementById('c-email').value.trim();
+  const bio = document.getElementById('c-bio').value.trim();
+  const notice = document.getElementById('client-notice');
+
+  if(!name || !email){
+    notice.innerHTML = `<div class="notice error">Enter at least a name and email to create a profile.</div>`;
+    return;
+  }
+
+  const profile = addProfile({name, role, email, bio});
+
+  notice.innerHTML = `<div class="notice success">Profile created. Your access code is <code>${profile.code}</code> — save it, you'll need it to edit or delete this profile.</div>`;
+
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-role').value = '';
+  document.getElementById('c-email').value = '';
+  document.getElementById('c-bio').value = '';
+
+  renderProfile(profile);
+}
+
+function handleLookup(){
+  const code = document.getElementById('c-lookup').value.trim();
+  const notice = document.getElementById('client-notice');
+  const found = findProfileByCode(code);
+  if(!found){
+    notice.innerHTML = `<div class="notice error">No profile found for that access code.</div>`;
+    document.getElementById('client-profile-area').innerHTML = '';
+    return;
+  }
+  notice.innerHTML = '';
+  renderProfile(found);
+}
+
+function renderProfile(p){
+  const area = document.getElementById('client-profile-area');
+  area.innerHTML = `
+    <div class="card">
+      <div class="profile-card">
+        <div class="avatar">${initials(p.name)}</div>
+        <div style="flex:1;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <div>
+              <h3>${escapeHtml(p.name)}</h3>
+              <p class="role">${escapeHtml(p.role || 'No role given')} · ${escapeHtml(p.email)}</p>
+            </div>
+            <span class="id-chip">${p.code}</span>
+          </div>
+          <p class="bio">${escapeHtml(p.bio || 'No bio yet.')}</p>
+        </div>
+      </div>
+      <div style="margin-top:18px; display:flex; gap:8px;">
+        <button class="btn secondary small" onclick="handleEdit(${p.id})">Edit bio</button>
+        <button class="btn danger small" onclick="handleDelete(${p.id})">Delete profile</button>
+      </div>
+    </div>
+  `;
+}
+
+function handleEdit(id){
+  const p = findProfileById(id);
+  if(!p) return;
+  const newBio = window.prompt('Update your bio:', p.bio || '');
+  if(newBio === null) return;
+  const updated = updateProfileBio(id, newBio);
+  renderProfile(updated);
+}
+
+function handleDelete(id){
+  if(!window.confirm('Delete this profile? This cannot be undone.')) return;
+  deleteProfile(id);
+  document.getElementById('client-profile-area').innerHTML = '';
+  document.getElementById('client-notice').innerHTML = `<div class="notice success">Profile deleted.</div>`;
+}
+</script>
+</body>
+</html>
